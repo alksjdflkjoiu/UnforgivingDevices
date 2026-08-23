@@ -3142,7 +3142,11 @@ Function _deviceMenuInitWH(Actor akSource,bool[] aaControl)
                 UDCDmain.currentDeviceMenu_allowcutting = True
             endif
             
-            if (UDCDmain.currentDeviceMenu_allowkey || UDCDmain.currentDeviceMenu_allowlockpick || UDCDmain.currentDeviceMenu_allowlockrepair)
+;            if (UDCDmain.currentDeviceMenu_allowkey || UDCDmain.currentDeviceMenu_allowlockpick || UDCDmain.currentDeviceMenu_allowlockrepair)
+;           Display Lock menu if device has locks in any condition, same as _deviceMenuInit() does.
+;           Gating this on a minigame being allowed hid the Locks menu from the helper in exactly
+;           the cases where the wearer can't operate the locks on their own either.
+            If HaveLocks()
                 UDCDmain.currentDeviceMenu_allowLockMenu = true
             endif
         endif
@@ -3484,6 +3488,62 @@ int Function _getLockpickLevel(Int aiLockIndex, Int aiDiff = 0)
     else
         return 5 ;require key
     endif
+EndFunction
+
+;/  Function: _getLocksLockpickLevel
+    Lockpick level over all locks which are still locked. Menus have to use this instead of
+    _getLockpickLevel(0), as lock 0 says nothing about the remaining locks once a device has more
+    than one of them, and it can be already unlocked.
+
+    Parameters:
+
+        abHardest   - If True, level of the hardest remaining lock is returned, otherwise of the easiest one
+
+    Returns:
+
+        Lockpick level, see <_getLockpickLevel>. Returns 5 (requires key) if no lock is locked
+/;
+Int Function _getLocksLockpickLevel(Bool abHardest = True)
+    Int loc_res = -1
+    Int loc_all = -1
+    Int loc_LockNum = GetLockNumber()
+    while loc_LockNum
+        loc_LockNum -= 1
+        Int loc_lvl = _getLockpickLevel(loc_LockNum)
+        loc_all = _pickLockpickLevel(loc_all,loc_lvl,abHardest)
+        if !IsNthLockUnlocked(loc_LockNum)
+            loc_res = _pickLockpickLevel(loc_res,loc_lvl,abHardest)
+        endif
+    endwhile
+    if loc_res < 0
+        loc_res = loc_all ;every lock is already open, describe the device itself
+    endif
+    if loc_res < 0
+        return 5 ;device has no locks at all
+    endif
+    return loc_res
+EndFunction
+
+;/  Function: _pickLockpickLevel
+    Helper of <_getLocksLockpickLevel>. Folds one more lockpick level into the running result.
+    
+    Parameters:
+    
+        aiCurrent   - Result so far, negative if no lock was seen yet
+        aiNew       - Level of the lock which is being folded in
+        abHardest   - If True, the bigger level wins, otherwise the smaller one
+/;
+Int Function _pickLockpickLevel(Int aiCurrent, Int aiNew, Bool abHardest)
+    if aiCurrent < 0
+        return aiNew
+    endif
+    if abHardest && (aiNew > aiCurrent)
+        return aiNew
+    endif
+    if !abHardest && (aiNew < aiCurrent)
+        return aiNew
+    endif
+    return aiCurrent
 EndFunction
 
 String Function _getLockpickLevelString(Int aiLevel, Bool abDecorate = False)
@@ -7108,14 +7168,17 @@ String Function _GetDeviceLockMenuText()
     
     loc_res += UDMTF.Text("You carefully investigate device to gather information about its locks.")
     loc_res += UDMTF.LineBreak()
-    If _getLockpickLevel(0) > 4
+    Int loc_lvl_easiest = _getLocksLockpickLevel(False)
+    Int loc_lvl_hardest = _getLocksLockpickLevel(True)
+    
+    If loc_lvl_easiest > 4 ;every remaining lock needs a key
         If zad_deviceKey
             loc_res += UDMTF.Text("You need a " + UDMTF.Text(zad_deviceKey.GetName(), asColor = UDMTF.BoolToRainbow(True)) + " to open these locks.")
         Else
             loc_res += UDMTF.Text("This device requires a key but it is not present in our world. You are " + UDMTF.Text("doomed", asColor = UDMTF.BoolToRainbow(False)) + "!")
         EndIf
     Else
-        loc_res += UDMTF.Text("Any " + _GetLockpickLevelString(_getLockpickLevel(0), True) + " in lock picking should be able to handle them.")
+        loc_res += UDMTF.Text("Any " + _GetLockpickLevelString(iRange(loc_lvl_hardest, 0, 4), True) + " in lock picking should be able to handle them.")
         If zad_deviceKey
             loc_res += UDMTF.Text(" Or you could use a key: " + UDMTF.Text(zad_deviceKey.GetName(), asColor = UDMTF.BoolToRainbow(True)))
         EndIf
@@ -7136,11 +7199,11 @@ String Function _GetDeviceLockMenuText()
         loc_lps_couns += GetHelper().getItemCount(UDCDmain.Lockpick)
     EndIf
 
-    If _getLockpickLevel(0) > 4 && loc_keys_count == 0
+    If loc_lvl_hardest > 4 && loc_keys_count == 0 ;at least one lock needs a key
         loc_res += UDMTF.Text("You can't open these locks without a proper key!", asColor = UDMTF.BoolToRainbow(False))
         loc_res += UDMTF.LineBreak()
     EndIf
-    If _getLockpickLevel(0) <= 4 && loc_lps_couns == 0
+    If loc_lvl_easiest <= 4 && loc_lps_couns == 0 ;at least one lock can be picked
         loc_res += UDMTF.Text("You have no lockpicks!", asColor = UDMTF.BoolToRainbow(False))
         loc_res += UDMTF.LineBreak()
     EndIf
@@ -7315,7 +7378,7 @@ Function ShowBaseDetails()
         loc_frag = GetLocksIcons()
         loc_res += UDMTF.TableRowDetails("Have locks:", loc_frag)
         loc_res += UDMTF.TableRowDetails("Lock multiplier:", Round((1.0 + _getLockMinigameModifier()) * 100.0) + "%")
-        loc_res += UDMTF.TableRowDetails("Difficulty:", _GetLockpickLevelString(_getLockpickLevel(0), True))
+        loc_res += UDMTF.TableRowDetails("Difficulty:", _GetLockpickLevelString(_getLocksLockpickLevel(True), True))
         if zad_deviceKey
             loc_res += UDMTF.TableRowDetails("Key:", zad_deviceKey.GetName())
         else
