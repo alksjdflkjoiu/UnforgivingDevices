@@ -8221,6 +8221,14 @@ State UpdatePaused
         _updateTimePassed += (timePassed*24.0*60.0);*UDCDmain.UD_CooldownMultiplier
     EndFunction
     Function UpdateHour()
+;       Skip the hourly durability/modifier hooks while the device is paused, but keep timed
+;       locks counting down. UpdateDevicesHour() walks the slots from the last one to the first,
+;       which takes several real seconds, so an NPC that starts an autonomous struggle in the
+;       meantime is already in UpdatePaused by the time its turn comes. Swallowing UpdateHour()
+;       there starved the timelock every single hour and it never ticked down at all.
+        if !_IsUnlocked
+            UpdateAllLocksTimeLock(-1*Math.Ceiling(_LastHourUpdate()),True)
+        endif
     EndFunction
 EndState
 
