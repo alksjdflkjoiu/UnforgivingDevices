@@ -5264,10 +5264,22 @@ Function _repairLock(float progress_add = 1.0)
             libs.UnJamLock(Wearer,UD_DeviceKeyword)
         endif
         stopMinigame()
+        ;the actor doing the repair is the helper when one is present, otherwise the wearer
+        String loc_lockName = UD_LockNameList[_MinigameSelectedLockID]
         if WearerIsPlayer()
-            UDmain.Print("You repaired " +GetDeviceName()+"s "+UD_LockNameList[_MinigameSelectedLockID]+"! ",1)
+            if haveHelper()
+                UDmain.Print(getHelperName() + " repaired the " + loc_lockName + " on your " + GetDeviceName() + "!",1)
+            else
+                UDmain.Print("You repaired the " + loc_lockName + " on your " + GetDeviceName() + "!",1)
+            endif
+        elseif HelperIsPlayer()
+            UDmain.Print("You repaired the " + loc_lockName + " on " + GetWearerName() + "'s " + GetDeviceName() + "!",1)
         elseif UDCDmain.AllowNPCMessage(Wearer, True)
-            UDmain.Print(GetWearerName() + " managed to repair " +GetDeviceName()+"s "+UD_LockNameList[_MinigameSelectedLockID],2)
+            if haveHelper()
+                UDmain.Print(getHelperName() + " repaired the " + loc_lockName + " on " + GetWearerName() + "'s " + GetDeviceName() + "!",2)
+            else
+                UDmain.Print(GetWearerName() + " managed to repair the " + loc_lockName + " on " + GetDeviceName() + "!",2)
+            endif
         endif
     endif
 EndFunction
