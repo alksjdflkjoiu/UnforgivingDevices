@@ -7226,7 +7226,12 @@ String Function _GetDeviceMainMenuText()
     loc_res += UDMTF.LineBreak()
     
     If getModResistPhysical(0.0) == 1.0 && getModResistMagicka(0.0) == 1.0
-        loc_res += UDMTF.Text("You feel that it is " + UDMTF.Text("Impossible", asColor = UDMTF.BoolToRainbow(False)) + " to struggle out of this contraption!")
+        ;this line is about the wearer, not about whoever opened the menu
+        If WearerIsPlayer()
+            loc_res += UDMTF.Text("You feel that it is " + UDMTF.Text("Impossible", asColor = UDMTF.BoolToRainbow(False)) + " to struggle out of this contraption!")
+        Else
+            loc_res += UDMTF.Text("It seems " + UDMTF.Text("Impossible", asColor = UDMTF.BoolToRainbow(False)) + " for " + getWearerName() + " to struggle out of this contraption!")
+        EndIf
     ElseIf getModResistPhysical(0.0) > getModResistMagicka(0.0)
         loc_res += UDMTF.Text("You feel that device is more " + UDMTF.Text("Vulnerable", asColor = UDMTF.PercentToRainbow(Round(getModResistPhysical(0.0) * 50 + 50))) + " to brute force than magic.")
     Else
@@ -7278,7 +7283,11 @@ String Function _GetDeviceStruggleMenuText()
     loc_res += UDMTF.Text("You sense that device is " + getResistanceString(getModResistMagicka(0.0) * -100.0, True) + " to magic.")
     loc_res += UDMTF.LineBreak()
     loc_res += UDMTF.LineBreak()
-    loc_res += UDMTF.Text("How do you want to struggle?")
+    If WearerIsPlayer()
+        loc_res += UDMTF.Text("How do you want to struggle?")
+    Else
+        loc_res += UDMTF.Text("How do you want to help " + getWearerName() + " struggle?")
+    EndIf
     loc_res += UDMTF.LineBreak()
     
     loc_res += UDMTF.ParagraphEnd()
