@@ -6810,8 +6810,10 @@ Function critFailure()
     
     if _KeyGameON
         if !libs.Config.DisableLockJam && UDCDMain.KeyIsGeneric(zad_deviceKey) && (RandomInt() <= zad_KeyBreakChance*UDCDmain.CalculateKeyModifier())
-            if PlayerInMinigame()
+            if WearerIsPlayer()
                 debug.messagebox("You managed to insert the key but it snapped. Its remains also jammed the lock! You will have to find other way to escape.")
+            elseif HelperIsPlayer()
+                debug.messagebox("You managed to insert the key but it snapped. Its remains also jammed the lock! " + getWearerName() + " will have to find another way out.")
             endif
             
             Wearer.RemoveItem(zad_deviceKey)
