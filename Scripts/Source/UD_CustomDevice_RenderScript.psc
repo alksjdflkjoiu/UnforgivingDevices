@@ -8250,7 +8250,7 @@ State UpdatePaused
 ;       meantime is already in UpdatePaused by the time its turn comes. Swallowing UpdateHour()
 ;       there starved the timelock every single hour and it never ticked down at all.
         if !_IsUnlocked
-            UpdateAllLocksTimeLock(-1*Math.Ceiling(_LastHourUpdate()),True)
+            UpdateAllLocksTimeLock(-1*Math.Ceiling(ResetLastHourUpdate()),True)
         endif
     EndFunction
 EndState
