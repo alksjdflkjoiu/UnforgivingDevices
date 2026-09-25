@@ -136,7 +136,8 @@ Int Function LockDevices(Actor akActor)
     
     loc_res += LockDevicePost(akActor,loc_res)
 
-    if LockMessage
+    ;LockMessage is written from the player's point of view, so only show it when the player is the one being dressed
+    if LockMessage && IsPlayer(akActor)
         UDMain.ShowSingleMessageBox(LockMessage)
     endif
     
