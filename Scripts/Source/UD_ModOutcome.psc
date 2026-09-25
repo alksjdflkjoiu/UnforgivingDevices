@@ -118,8 +118,12 @@ EndFunction
 /;
 
 Function PrintNotification(UD_CustomDevice_RenderScript akDevice, String asOutcome, Int aiEffectId = -1)
+    Bool loc_isplayer = akDevice.WearerIsPlayer()
+
+    ;this notification is shown for NPC wearers too, so every part of the sentence has to
+    ;agree with the wearer. Outcome clauses use %poss%/%obj%/%subj% tokens, see ExpandWearerTokens()
     String loc_wearer = "Someone's "
-    If akDevice.WearerIsPlayer()
+    If loc_isplayer
         loc_wearer = "Your "
     Else
         loc_wearer = akDevice.GetWearer().GetActorBase().GetName() + "'s "
@@ -138,9 +142,43 @@ Function PrintNotification(UD_CustomDevice_RenderScript akDevice, String asOutco
     ElseIf aiEffectId == 3
         loc_effect = loc_wearer + akDevice.UD_DeviceType + " began to emit electrical discharges "
     ElseIf aiEffectId == 4
-        loc_effect = loc_wearer + akDevice.UD_DeviceType + " squeezed your body harder "
+        loc_effect = loc_wearer + akDevice.UD_DeviceType + " squeezed %poss% body harder "
     EndIf
-    UDMain.Print(loc_effect + asOutcome)
+    UDMain.Print(ExpandWearerTokens(loc_effect + asOutcome, loc_isplayer))
+EndFunction
+
+;/  Function: ExpandWearerTokens
+
+    Replaces person tokens in a notification with forms that agree with the device wearer.
+
+    Supported tokens:
+
+        %subj% - you / they
+        %obj%  - you / them
+        %poss% - your / their
+
+    Parameters:
+
+        asText          - Text containing the tokens
+        abWearerIsPlayer - True if the device wearer is the player
+
+    Returns:
+
+        Text with every token expanded
+/;
+String Function ExpandWearerTokens(String asText, Bool abWearerIsPlayer)
+    ;replacements never contain a '%', so ReplaceSubstr cannot loop on its own output
+    String loc_res = asText
+    If abWearerIsPlayer
+        loc_res = UDmain.UDMTF.ReplaceSubstr(loc_res, "%subj%", "you")
+        loc_res = UDmain.UDMTF.ReplaceSubstr(loc_res, "%obj%",  "you")
+        loc_res = UDmain.UDMTF.ReplaceSubstr(loc_res, "%poss%", "your")
+    Else
+        loc_res = UDmain.UDMTF.ReplaceSubstr(loc_res, "%subj%", "they")
+        loc_res = UDmain.UDMTF.ReplaceSubstr(loc_res, "%obj%",  "them")
+        loc_res = UDmain.UDMTF.ReplaceSubstr(loc_res, "%poss%", "their")
+    EndIf
+    Return loc_res
 EndFunction
 
 Int Function MultInt(Float afValue, Float afMult)
