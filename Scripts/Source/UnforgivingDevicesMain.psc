@@ -2118,9 +2118,9 @@ String Function GetPronounce(Actor akActor, Bool abCapital = False) global
         endif
     else
         if abCapital
-            return "they"
-        else
             return "They"
+        else
+            return "they"
         endif
     endif
 EndFunction
