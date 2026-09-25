@@ -6285,14 +6285,17 @@ Function minigame()
         loc_UseInterAVCheck = True
     endif
     
-    ;NOTE: the AV drain loop is deliberately NOT started here, even though every other
-    ;minigame thread is. _PickAndPlayStruggleAnimation() below is a blocking call that
-    ;places a vehicle marker, waits for its 3D, moves and re-vehicles both actors and
-    ;then spaces out the animation events - several hundred ms at minimum. Starting the
-    ;drain thread first gave it that whole window as a head start, so stamina/magicka/
-    ;health always began falling before the struggle animation was on screen.
-    ;It is sent right after the animation is in place instead. See _StartAVCheckThread().
-    _SendMinigameThreads(loc_is3DLoaded,true,true,False)
+    ;NOTE: the crit loop and the AV drain loop are deliberately NOT started here, even
+    ;though the starter and paralel threads are. _PickAndPlayStruggleAnimation() below is
+    ;a blocking call that places a vehicle marker, waits for its 3D, moves and re-vehicles
+    ;both actors and then spaces out the animation events - several hundred ms at minimum,
+    ;more on a loaded VM. Anything started before it gets that whole window as a head
+    ;start, which is why the drain used to begin and crits used to fire while the struggle
+    ;animation was still being set up. Both are sent once it is in place instead.
+    ;See _StartPostAnimationThreads().
+    ;The starter thread stays here on purpose: it is what disables actor controls, and
+    ;leaving the player free to walk off during the alignment would be worse.
+    _SendMinigameThreads(loc_is3DLoaded,False,true,False)
     
     Int[] hasStruggleAnimation                                  ; number of found struggle animations
     Bool   loc_StartedAnimation = False
@@ -6310,10 +6313,8 @@ Function minigame()
         endif
     endif
     
-    ;animation is up (or there was none to wait for) - only now may the drain start
-    if !loc_UseInterAVCheck
-        _StartAVCheckThread()
-    endif
+    ;animation is up (or there was none to wait for) - only now may crits and drain start
+    _StartPostAnimationThreads(!loc_UseInterAVCheck)
     
     ;main loop, ends only when character run out off stats or device losts all durability
     int         tick_b                 = 0
@@ -8302,24 +8303,33 @@ Function _SendMinigameThreads(bool abStarter, bool abCritLoop, bool abParalelThr
     endif
 EndFunction
 
-;/  Function: _StartAVCheckThread
-    Starts the AV check loop thread (<_MinigameAVCheckLoopThread>) on its own.
+;/  Function: _StartPostAnimationThreads
+    Starts the minigame threads that must not run before the struggle animation is in
+    place: the crit loop (<_MinigameCritLoopThread>) and, when it is used at all, the AV
+    check loop (<_MinigameAVCheckLoopThread>).
 
-    Kept apart from the rest of <_SendMinigameThreads> so that <minigame> can hold the
-    stat drain back until the struggle animation has actually been placed. Everything the
-    drain does is visible to the player the instant it starts, and the animation setup
-    blocks for a few hundred milliseconds while it aligns the actors, so starting both at
-    once meant the drain always won that race.
+    Kept apart from the rest of <_SendMinigameThreads> because <minigame> can only send
+    those after _PickAndPlayStruggleAnimation() returns. Both threads do something the
+    player sees the instant they start - the drain moves the bars, a crit flashes a shader
+    and blinks the HUD meter - and the animation setup blocks for a few hundred
+    milliseconds while it aligns the actors, so starting them together meant they raced
+    the animation and usually won.
 
-    As a side effect UDCustomDeviceMain::UD_InitialDrainDelay now counts from the moment
-    the animation is up rather than from the moment the minigame was requested, which is
-    what that slider was meant to mean in the first place.
+    Their own initial delays now measure from the animation rather than from the moment
+    the minigame was requested, which is what they were always meant to mean:
+    UDCustomDeviceMain::UD_InitialDrainDelay for the drain, and the 0.5 s the crit loop
+    waits before its first check.
+
+    Parameters:
+
+        abAVLoop    - Whether the AV check loop is used for this minigame at all. It is
+                      not when the drain is done inline by the main loop instead.
 /;
-Function _StartAVCheckThread()
+Function _StartPostAnimationThreads(Bool abAVLoop)
     if _StopMinigame || !IsMinigameLoopRunning()
         return
     endif
-    _SendMinigameThreads(False,False,False,True)
+    _SendMinigameThreads(False,True,False,abAVLoop)
 EndFunction
 
 Function _MinigameStarterThread()
