@@ -2125,6 +2125,74 @@ String Function GetPronounce(Actor akActor, Bool abCapital = False) global
     endif
 EndFunction
 
+;/  Function: GetPronounceObject
+
+    Parameters:
+
+        akActor     - Checked actor
+        abCapital   - If first letter should be capital
+
+    Returns:
+
+       Object pronounce of akActor (Him/Her/Them)
+/;
+String Function GetPronounceObject(Actor akActor, Bool abCapital = False) global
+    Int loc_gender = GetActorGender(akActor)
+    if loc_gender == 0
+        if abCapital
+            return "Him"
+        else
+            return "him"
+        endif
+    elseif loc_gender == 1
+        if abCapital
+            return "Her"
+        else
+            return "her"
+        endif
+    else
+        if abCapital
+            return "Them"
+        else
+            return "them"
+        endif
+    endif
+EndFunction
+
+;/  Function: GetPronouncePossessive
+
+    Parameters:
+
+        akActor     - Checked actor
+        abCapital   - If first letter should be capital
+
+    Returns:
+
+       Possessive pronounce of akActor (His/Her/Their)
+/;
+String Function GetPronouncePossessive(Actor akActor, Bool abCapital = False) global
+    Int loc_gender = GetActorGender(akActor)
+    if loc_gender == 0
+        if abCapital
+            return "His"
+        else
+            return "his"
+        endif
+    elseif loc_gender == 1
+        if abCapital
+            return "Her"
+        else
+            return "her"
+        endif
+    else
+        if abCapital
+            return "Their"
+        else
+            return "their"
+        endif
+    endif
+EndFunction
+
 ;SoS faction. If none, it means that the SoS is not installed
 Faction _SOS_SchlongifiedActors
 Faction Property UD_SOS_SchlongifiedActors
