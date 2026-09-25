@@ -120,6 +120,12 @@ EndFunction
 Function PrintNotification(UD_CustomDevice_RenderScript akDevice, String asOutcome, Int aiEffectId = -1)
     Bool loc_isplayer = akDevice.WearerIsPlayer()
 
+    ;actor specific messages are only meant for followers or actors within hearing range,
+    ;see UDCustomDeviceMain::AllowNPCMessage and the MCM hearing range setting
+    If !loc_isplayer && !UDCDmain.AllowNPCMessage(akDevice.GetWearer())
+        Return
+    EndIf
+
     ;this notification is shown for NPC wearers too, so every part of the sentence has to
     ;agree with the wearer. Outcome clauses use %poss%/%obj%/%subj% tokens, see ExpandWearerTokens()
     String loc_wearer = "Someone's "
@@ -144,7 +150,12 @@ Function PrintNotification(UD_CustomDevice_RenderScript akDevice, String asOutco
     ElseIf aiEffectId == 4
         loc_effect = loc_wearer + akDevice.UD_DeviceType + " squeezed %poss% body harder "
     EndIf
-    UDMain.Print(ExpandWearerTokens(loc_effect + asOutcome, loc_isplayer))
+    ;NPC messages use the lowest importance so they can be filtered out in the MCM
+    Int loc_level = 1
+    If !loc_isplayer
+        loc_level = 3
+    EndIf
+    UDMain.Print(ExpandWearerTokens(loc_effect + asOutcome, loc_isplayer), loc_level)
 EndFunction
 
 ;/  Function: ExpandWearerTokens
