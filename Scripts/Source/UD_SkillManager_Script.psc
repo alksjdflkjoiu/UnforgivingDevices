@@ -159,11 +159,38 @@ Function AdvenceSkill(String asSkill, Float afValue)
         else
           loc_value2 = loc_value
         endif
-        UD_Native.AdvanceSkillPerc(loc_skills[loc_i],loc_value2)
+        AdvanceSkillPerc_Safe(loc_skills[loc_i],loc_value2)
         loc_i += 1
       endwhile
     endif
   endif
+EndFunction
+
+; UDNative 3.1's AdvanceSkillPerc looks the skill up case-sensitively ("HeavyArmor"),
+; but Papyrus interns strings case-insensitively and can hand it "Heavyarmor".
+; The lookup then falls back to actor value 0, which has no skill data, and the
+; DLL dereferences a null pointer (CTD at UD_Skill.cpp:77). Fixed upstream after
+; 3.1 (UnforgivingDevicesNative 5c7bec5). Same maths here, through the engine's
+; case-insensitive lookup; Game.AdvanceSkill applies useMult/offset itself.
+Function AdvanceSkillPerc_Safe(String asSkill, Float afPerc)
+  if asSkill == "Archery"
+    asSkill = "Marksman"
+  endif
+  ActorValueInfo loc_avi = ActorValueInfo.GetActorValueInfoByName(asSkill)
+  if !loc_avi || !loc_avi.IsSkill() || loc_avi.GetSkillUseMult() <= 0.0
+    UDmain.Error("AdvanceSkillPerc_Safe(" + asSkill + ") - not a usable skill")
+    return
+  endif
+  float loc_lvl = Game.GetPlayer().GetBaseActorValue(asSkill)
+  float loc_t   = 1.0 - (loc_lvl - 15.0)/100.0
+  if loc_t < 0.0
+    loc_t = 0.0
+  elseif loc_t > 1.0
+    loc_t = 1.0
+  endif
+  float loc_val = afPerc*0.1 + (afPerc - afPerc*0.1)*loc_t
+  float loc_thd = loc_avi.GetExperienceForLevel(loc_lvl as Int)
+  Game.AdvanceSkill(asSkill, (loc_thd*loc_val - loc_avi.GetSkillOffsetMult())/loc_avi.GetSkillUseMult())
 EndFunction
 
 Float Function GetSkillMultiplier()
