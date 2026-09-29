@@ -2296,6 +2296,12 @@ Function closeMenu() global
     UI.InvokeString("InventoryMenu", "_global.skse.CloseMenu", "InventoryMenu")
     UI.InvokeString("TweenMenu", "_global.skse.CloseMenu", "TweenMenu")
     UI.InvokeString("GiftMenu", "_global.skse.CloseMenu", "GiftMenu")
+    ; Grid Inventory replaces InventoryMenu with a menu that has no movie to invoke into,
+    ; so it listens for this event instead. Nobody receives it when it is not installed.
+    Int loc_handle = ModEvent.Create("GridInventory_RequestClose")
+    if loc_handle
+        ModEvent.Send(loc_handle)
+    endif
 EndFunction
 
 
