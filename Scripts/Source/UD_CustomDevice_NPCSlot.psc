@@ -2298,20 +2298,24 @@ FUnction UpdateOrgasmHornyAnimation()
         if (_hornyAnimTimer == 0) && UDCONF.UD_HornyAnimation && (OrgasmSystem.GetOrgasmVariable(akActor,1) > 0.5*OrgasmSystem.GetOrgasmVariable(akActor,4)*OrgasmSystem.GetOrgasmVariable(akActor,3)) && !loc_orgasmResisting && !akActor.IsInCombat() ;orgasm progress is increasing
             if !UDmain.UDAM.IsAnimating(akActor) ;start horny animation for UD_HornyAnimationDuration
                 if RandomInt(0,99) <= 10 + Round(10*(fRange(OrgasmSystem.GetOrgasmProgress(akActor),0.0,50.0)/50.0))
-                    ; Requesting and selecting animation
-                    Int loc_constraints = UDmain.UDAM.GetActorConstraintsInt(akActor, abUseCache = False)
-                    If _ActorConstraints != loc_constraints
-                        _ActorConstraints = loc_constraints
-                        _HornyAnimDefs = UDmain.UDAM.GetHornyAnimDefs(akActor)
-                    EndIf
-                    If _HornyAnimDefs.Length > 0
-                        Actor[] loc_actors = new Actor[1]
-                        loc_actors[0] = akActor
-                        UDmain.UDAM.PlayAnimationByDef(_HornyAnimDefs[RandomInt(0, _HornyAnimDefs.Length - 1)], loc_actors)
+                    If UD_DTGate.RollSkip(UD_DTGate.ArousalStage(akActor))
+                        _hornyAnimTimer = -20 ; Devious Training: shrugged off, same cooldown as after a played animation
                     Else
-                        UDmain.Warning("UD_CustomDevice_NPCSlot::UpdateOrgasmHornyAnimation() Can't find horny animations for the actor")
+                        ; Requesting and selecting animation
+                        Int loc_constraints = UDmain.UDAM.GetActorConstraintsInt(akActor, abUseCache = False)
+                        If _ActorConstraints != loc_constraints
+                            _ActorConstraints = loc_constraints
+                            _HornyAnimDefs = UDmain.UDAM.GetHornyAnimDefs(akActor)
+                        EndIf
+                        If _HornyAnimDefs.Length > 0
+                            Actor[] loc_actors = new Actor[1]
+                            loc_actors[0] = akActor
+                            UDmain.UDAM.PlayAnimationByDef(_HornyAnimDefs[RandomInt(0, _HornyAnimDefs.Length - 1)], loc_actors)
+                        Else
+                            UDmain.Warning("UD_CustomDevice_NPCSlot::UpdateOrgasmHornyAnimation() Can't find horny animations for the actor")
+                        EndIf
+                        _hornyAnimTimer += UDCONF.UD_HornyAnimationDuration
                     EndIf
-                    _hornyAnimTimer += UDCONF.UD_HornyAnimationDuration
                 Else
                     _hornyAnimTimer = -3 ;3s cooldown
                 endif

@@ -625,11 +625,15 @@ String Function AnimSwitchKeyword(actor akActor, string idleName)
         anims = UDmain.UDAM.GetEdgedAnimEvents(akActor, False)
     EndIf
     
+    String loc_anim
     If anims.Length > 0
-        Return anims[RandomInt(0, anims.Length - 1)]
+        loc_anim = anims[RandomInt(0, anims.Length - 1)]
     Else
-        return parent.AnimSwitchKeyword(akActor, idleName)
+        loc_anim = parent.AnimSwitchKeyword(akActor, idleName)
     EndIf
+    ; lets DTStageForAnimation recognise the pick as an arousal animation
+    StorageUtil.SetStringValue(akActor, "UD_DTArousalAnimation", loc_anim)
+    Return loc_anim
 EndFunction
 
 ; Stop vibration event on actor.
@@ -716,6 +720,15 @@ EndFunction
 ;copied with added trace check and block check
 bool[] Function StartThirdPersonAnimation(actor akActor, string animation, bool permitRestrictive=false)
     if UD_StartThirdPersonAnimation_Switch
+        if UD_DTGate.RollSkip(DTStageForAnimation(akActor, animation))
+            ; trained enough to shrug it off; the matching End must not reset the idle either
+            StorageUtil.SetIntValue(akActor, "UD_DTSkippedAnimation", 1)
+            if UDmain.TraceAllowed()
+                UDmain.Log("StartThirdPersonAnimation() - " + GetActorName(akActor) + " skipped " + animation + " through Devious Training", 2)
+            endif
+            return new Bool[2]
+        endif
+        StorageUtil.UnsetIntValue(akActor, "UD_DTSkippedAnimation")
         UDMain.UDAM.StartSoloAnimation(akActor, animation)
         return new Bool[2]
     else
@@ -726,6 +739,15 @@ EndFunction
 ;copied with added trace check and block check
 Function EndThirdPersonAnimation(actor akActor, bool[] cameraState, bool permitRestrictive=false)
     if UD_StartThirdPersonAnimation_Switch
+        if StorageUtil.GetIntValue(akActor, "UD_DTSkippedAnimation", 0)
+            StorageUtil.UnsetIntValue(akActor, "UD_DTSkippedAnimation")
+            return
+        endif
+        ; StopAnimation always forces the default idle; with nothing playing (a skipped
+        ; animation already ended by DD's jump cancel) that would interrupt the player
+        if !UDMain.UDAM.IsAnimating(akActor, False)
+            return
+        endif
         UDMain.UDAM.StopAnimation(akActor)
     else
         parent.EndThirdPersonAnimation(akActor, cameraState, true)
@@ -734,6 +756,66 @@ EndFunction
 
 Function PlayThirdPersonAnimation(actor akActor, string animation, int duration, bool permitRestrictive=false)
     parent.PlayThirdPersonAnimation(akActor, animation, duration, permitRestrictive=false)
+EndFunction
+
+;/  Function: DTStageForAnimation
+
+    Devious Training stage of the device a forced DD animation comes from, read by
+    <StartThirdPersonAnimation> to decide whether the actor skips it. Animations
+    that match no trained device return 0 and always play.
+/;
+Int Function DTStageForAnimation(Actor akActor, String asAnimation)
+    If Game.GetModByName("DeviousTraining.esp") == 255
+        Return 0
+    EndIf
+    ; horny, edge and orgasm events come through AnimSwitchKeyword, which may pick a UD database animation
+    If asAnimation == StorageUtil.GetStringValue(akActor, "UD_DTArousalAnimation", "") || StringUtil.Find(asAnimation, "Horny") >= 0
+        Return UD_DTGate.ArousalStage(akActor)
+    ElseIf StringUtil.Find(asAnimation, "ft_fall_over") == 0 ; boots trip, blindfold trip
+        If akActor.WornHasKeyword(zad_DeviousBoots)
+            Return UD_DTGate.Stage(akActor, 0x023E6C)
+        EndIf
+        Return UD_DTGate.Stage(akActor, 0x023E77)
+    ElseIf StringUtil.Find(asAnimation, "ft_out_of_breath") == 0 ; tight corset, gagged shout
+        If akActor.WornHasKeyword(zad_DeviousCorset)
+            Return UD_DTGate.Stage(akActor, 0x023E6D)
+        EndIf
+        Return UD_DTGate.Stage(akActor, 0x023E71)
+    ; struggle event animations, one per device
+    ElseIf StringUtil.Find(asAnimation, "ChastityBeltStruggle") >= 0
+        Return UD_DTGate.Stage(akActor, 0x023E73)
+    ElseIf StringUtil.Find(asAnimation, "ft_struggle_gag") == 0
+        Return UD_DTGate.Stage(akActor, 0x023E71)
+    ElseIf StringUtil.Find(asAnimation, "CollarStruggle") >= 0
+        Return UD_DTGate.Stage(akActor, 0x023E72)
+    ElseIf StringUtil.Find(asAnimation, "ft_struggle_blindfold") == 0
+        Return UD_DTGate.Stage(akActor, 0x023E77)
+    ElseIf StringUtil.Find(asAnimation, "ft_struggle_boots") == 0
+        Return UD_DTGate.Stage(akActor, 0x023E6C)
+    ElseIf StringUtil.Find(asAnimation, "DDBootsStruggle") == 0
+        If akActor.WornHasKeyword(zad_DeviousBoots)
+            Return UD_DTGate.Stage(akActor, 0x023E6C)
+        EndIf
+        Return UD_DTGate.Stage(akActor, 0x023E6F)
+    ElseIf StringUtil.Find(asAnimation, "ft_struggle_gloves") == 0
+        If akActor.WornHasKeyword(zad_DeviousGloves)
+            Return UD_DTGate.Stage(akActor, 0x023E75)
+        EndIf
+        Return UD_DTGate.Stage(akActor, 0x0305D9)
+    ElseIf StringUtil.Find(asAnimation, "ft_struggle_head") == 0
+        Return UD_DTGate.Stage(akActor, 0x0305DC)
+    ElseIf StringUtil.Find(asAnimation, "CorsetStruggle") >= 0
+        Return UD_DTGate.Stage(akActor, 0x023E6D)
+    ElseIf StringUtil.Find(asAnimation, "DDArmsStruggle") == 0
+        Return UD_DTGate.Stage(akActor, 0x023E70)
+    ElseIf StringUtil.Find(asAnimation, "ChestStruggle") >= 0
+        Return UD_DTGate.Stage(akActor, 0x023E74)
+    ElseIf StringUtil.Find(asAnimation, "PetSuitStruggle") >= 0
+        Return UD_DTGate.Stage(akActor, 0x0305DD)
+    ElseIf StringUtil.Find(asAnimation, "ArmbStruggle") >= 0 || StringUtil.Find(asAnimation, "ElbStruggle") >= 0
+        Return UD_DTGate.Stage(akActor, 0x023E76)
+    EndIf
+    Return 0
 EndFunction
 
 Function ActorOrgasm(actor akActor, int setArousalTo=-1, int vsID=-1)

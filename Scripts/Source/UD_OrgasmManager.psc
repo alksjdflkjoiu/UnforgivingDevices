@@ -362,6 +362,7 @@ Function ActorOrgasm(actor akActor, Int aiOrgasms)
     endif
     bool loc_is3Dloaded = akActor.Is3DLoaded() || loc_isplayer
     bool loc_cond       = loc_is3Dloaded && UDmain.ActorInCloseRange(akActor)
+    int  loc_dtStage    = UD_DTGate.ArousalStage(akActor)
     
     if loc_actorinminigame
         Int loc_res = PlayOrgasmAnimation(akActor)
@@ -377,6 +378,16 @@ Function ActorOrgasm(actor akActor, Int aiOrgasms)
     elseif akActor.GetCurrentScene() || akActor.IsInFaction(libsp.Sexlab.AnimatingFaction)
         if UDmain.TraceAllowed()
             UDmain.Log("ActorOrgasmPatched - sexlab animation detected - not playing animation for " + GetActorName(akActor),2)
+        endif
+    elseif UD_DTGate.RollSkip(loc_dtStage)
+        ; Devious Training: the trained body rides it out; the cost shrinks 25% per stage past 3
+        float loc_drain = 50.0*(1.0 - 0.25*(loc_dtStage - 3))
+        if loc_isplayer
+            UDmain.Print("Your trained body rides out the orgasm without losing control!",2)
+        endif
+        if loc_drain > 0.0
+            akActor.damageAv("Stamina",loc_drain)
+            akActor.damageAv("Magicka",loc_drain)
         endif
     else
         PlayOrgasmAnimation(akActor)
