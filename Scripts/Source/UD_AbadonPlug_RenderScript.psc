@@ -439,14 +439,16 @@ Function BeltCheck()
     endif
 EndFunction
 
-;local fix: damage scales with max durability, a well-timed pull flashes like the cutting minigame,
-;and an early press just does nothing (it used to repair the plug)
+;local fix: damage scales with max durability and is 3x the 3.1 value, a max-tier pull flashes like the cutting minigame,
+;and an early press just does nothing. UDNative fires this on key press AND release, and reading the meter resets it to 0,
+;so the release always reads low; in 3.1 that release repaired the plug on every single tap
 Event _ForceOutAbadonMG_SKPress(Float afValue)
     if afValue >= 30.0
-        if afValue >= 75.0 && !UDCDmain.crit && WearerIsPlayer()
+        Float loc_tier = fRange(Math.Pow(afValue/50.0,4.0),0.75,10.0)
+        if loc_tier >= 10.0 && !UDCDmain.crit && WearerIsPlayer()
             UDlibs.RedCrit.RemoteCast(UDmain.Player,UDmain.Player,UDmain.Player)
         endif
-        decreaseDurabilityAndCheckUnlock(getMinigameMult(0)*fRange(Math.Pow(afValue/50.0,4.0),0.75,10.0)*getButtonPressDamage()*0.25*getMaxDurability()/100.0,0.0)
+        decreaseDurabilityAndCheckUnlock(getMinigameMult(0)*loc_tier*getButtonPressDamage()*0.75*getMaxDurability()/100.0,0.0)
     endif
     UpdateWidget()
 EndEvent
