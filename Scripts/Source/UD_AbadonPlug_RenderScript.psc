@@ -85,15 +85,17 @@ bool Function forceOutAbadonPlugMinigame(Bool abSilent = False)
     resetMinigameValues()
     
     setMinigameOffensiveVar(False,0.0,0.0,True)
-    setMinigameDmgMult(Math.Pow(getAccesibility(),1.25))
+    ;local fix: square root of accessibility, as the 2024 pull-out rework notes intended (was ^1.25)
+    setMinigameDmgMult(Math.sqrt(getAccesibility()))
     setMinigameWearerVar(True,UD_base_stat_drain)
     setMinigameEffectVar(True,True,1.25)
     setMinigameWidgetVar(True, False, False, 0x00FF22, 0xFF00EF, 0x00FF22, "icon-meter-pull")
     setSecWidgetVar(True, True, False, -1, -1, -1, "icon-meter-struggle")
-    
+
     if minigamePostcheck(abSilent)
         ;register native meters
         if WearerIsPlayer()
+            _ShowPullHint()
             UDmain.UDWC.Meter_RegisterNative("device-main",1,0,150.0,true)
             
             UD_Native.RegisterDeviceCallback(VMHandle1,VMHandle2,DeviceRendered,UDCDMain.SpecialKey_Keycode,"_ForceOutAbadonMG_SKPress")
@@ -120,7 +122,7 @@ bool Function forceOutAbadonPlugMinigameWH(Actor akHelper, Bool abSilent = False
     
     setHelper(akHelper)
     setMinigameOffensiveVar(False,0.0,0.0,True)
-    setMinigameDmgMult(Math.Pow(getAccesibility(),1.0))
+    setMinigameDmgMult(Math.sqrt(getAccesibility()))
     setMinigameWearerVar(True,UD_base_stat_drain)
     setMinigameHelperVar(True,UD_base_stat_drain*0.25)
     setMinigameEffectVar(True,True,1.25)
@@ -132,6 +134,7 @@ bool Function forceOutAbadonPlugMinigameWH(Actor akHelper, Bool abSilent = False
     if minigamePostcheck(abSilent)
         ;register native meters
         if PlayerIsPresent()
+            _ShowPullHint()
             UDmain.UDWC.Meter_RegisterNative("device-main",1,0,125.0,true)
 
             UD_Native.RegisterDeviceCallback(VMHandle1,VMHandle2,DeviceRendered,UDCDMain.SpecialKey_Keycode,"_ForceOutAbadonMG_SKPress")
@@ -409,6 +412,7 @@ Function masturbate()
 EndFunction
 /;
 
+;local fix: these are now percent of max durability (designed against a 100 hp plug, which now scales with level)
 float Function getCritDamage()
     int loc_difficulty = AbadonQuestScript.overaldifficulty
     float loc_helperincrease = 0
@@ -435,14 +439,52 @@ Function BeltCheck()
     endif
 EndFunction
 
+;local fix: damage scales with max durability, a well-timed pull flashes like the cutting minigame,
+;and an early press just does nothing (it used to repair the plug)
 Event _ForceOutAbadonMG_SKPress(Float afValue)
     if afValue >= 30.0
-        decreaseDurabilityAndCheckUnlock(getMinigameMult(0)*fRange(Math.Pow(afValue/50.0,4.0),0.75,10.0)*getButtonPressDamage()*0.25,0.0)
-    else
-        refillDurability(5.0 + AbadonQuestScript.overaldifficulty*2.5)
+        if afValue >= 75.0 && !UDCDmain.crit && WearerIsPlayer()
+            UDlibs.RedCrit.RemoteCast(UDmain.Player,UDmain.Player,UDmain.Player)
+        endif
+        decreaseDurabilityAndCheckUnlock(getMinigameMult(0)*fRange(Math.Pow(afValue/50.0,4.0),0.75,10.0)*getButtonPressDamage()*0.25*getMaxDurability()/100.0,0.0)
     endif
     UpdateWidget()
 EndEvent
+
+bool _pullHintShown = false
+Function _ShowPullHint()
+    if !_pullHintShown
+        _pullHintShown = true
+        UDmain.Print("Pull the plug with the Special key when the green meter is near the top. Crits are optional.",1)
+    endif
+EndFunction
+
+;local fix: the belt this curse locks on (any Abadon belt/harness) halves plug access instead of blocking it outright
+float Function getAccesibility()
+    float loc_res = parent.getAccesibility()
+    if loc_res == 0.0 && GetWearer().WornHasKeyword(libs.zad_DeviousBelt) && _WearsAbadonBelt()
+        loc_res = 1.0
+        if !wearerFreeHands() && (!haveHelper() || !HelperFreeHands())
+            loc_res *= 0.25
+        elseif !wearerFreeHands(true) && (!haveHelper() || !HelperFreeHands(true))
+            loc_res *= 0.5
+        endif
+        if GetWearer().wornhaskeyword(libs.zad_DeviousHobbleSkirt)
+            loc_res *= 0.25
+        elseif GetWearer().wornhaskeyword(libs.zad_DeviousHobbleSkirtRelaxed)
+            loc_res *= 0.5
+        elseif GetWearer().wornhaskeyword(libs.zad_DeviousSuit)
+            loc_res *= 0.65
+        endif
+        loc_res = ValidateAccessibility(loc_res*0.5)
+    endif
+    return loc_res
+EndFunction
+
+bool Function _WearsAbadonBelt()
+    UD_CustomDevice_RenderScript loc_belt = UDCDmain.getFirstDeviceByKeyword(GetWearer(),libs.zad_DeviousBelt)
+    return loc_belt && StringUtil.Find(loc_belt.deviceInventory.GetName(),"Abadon") >= 0
+EndFunction
 
 ;======================================================================
 ;                                OVERRIDES
@@ -526,14 +568,18 @@ EndFunction
 
 Function OnCritDevicePost()
     if _forceOutAbadonPlugMinigame_on
-        decreaseDurabilityAndCheckUnlock(getCritDamage()*getAccesibility(),0.0)
-        stopMinigame()
-        if !isUnlocked
+        ;local fix: crit hits a share of max durability, keeps the minigame running,
+        ;and only ties the wearer by the originally intended chance, behind the shared manifest cooldown
+        decreaseDurabilityAndCheckUnlock(getCritDamage()/100.0*getMaxDurability()*Math.sqrt(getAccesibility()),0.0)
+        if isUnlocked
+            stopMinigame()
+        else
             BeltCheck()
-            if !getWearer().wornhaskeyword(libs.zad_deviousHeavyBondage)
-                ;if RandomInt() < iRange(Round(relativeStrength()*100),25 + AbadonQuestScript.overaldifficulty*12,75) ;50% - 100% chance of getting tied
+            if !getWearer().wornhaskeyword(libs.zad_deviousHeavyBondage) && nextDeviceManifest < Utility.GetCurrentGameTime()
+                if RandomInt() < iRange(Round(relativeStrength()*100),25 + AbadonQuestScript.overaldifficulty*12,75)
+                    stopMinigame()
                     randomEquipHandRestrain()
-                ;endif
+                endif
             endif
         endif
     else
