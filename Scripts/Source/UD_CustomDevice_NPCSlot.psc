@@ -719,7 +719,7 @@ EndFunction
 Function CheckVibrators()
     int i = 0
     Bool loc_Error = false
-    while UD_equipedCustomDevices[i]
+    while i < UD_equipedCustomDevices.Length && UD_equipedCustomDevices[i]
         ;check if device is vibrators
         UD_CustomVibratorBase_RenderScript loc_vib = (UD_equipedCustomDevices[i] as UD_CustomVibratorBase_RenderScript)
         if loc_vib
@@ -1306,7 +1306,7 @@ Function OnSpellCast(Form akSource)
     EndIf
 
     int i = 0
-    while UD_equipedCustomDevices[i]
+    while i < UD_equipedCustomDevices.Length && UD_equipedCustomDevices[i]
         UD_equipedCustomDevices[i].spellCast(loc_spell)
         i+=1
     endwhile

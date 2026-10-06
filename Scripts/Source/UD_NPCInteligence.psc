@@ -160,7 +160,7 @@ UD_CustomDevice_RenderScript[] Function GetOrderedDevicePriorityList(UD_CustomDe
     
     ;copy values
     Int loc_cid = 0
-    while loc_devices[loc_cid]
+    while loc_cid < loc_devices.Length && loc_devices[loc_cid]
         loc_orderedList[loc_cid] = loc_devices[loc_cid]
         loc_cid += 1
     endwhile

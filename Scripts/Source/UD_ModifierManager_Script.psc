@@ -293,7 +293,7 @@ Function UpdateModifiers_GameLoad()
         if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
             UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
             int loc_x = 0
-            while loc_devices[loc_x]
+            while loc_x < loc_devices.Length && loc_devices[loc_x]
                 if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked ;not update device which are in minigame
                     Procces_UpdateModifiers_GameLoad(loc_devices[loc_x])
                 endif
@@ -311,7 +311,7 @@ Function UpdateModifiers_Seconds(float afGameHoursPassed, Float afRealSecondsPas
         if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
             UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
             int loc_x = 0
-            while loc_devices[loc_x]
+            while loc_x < loc_devices.Length && loc_devices[loc_x]
                 if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked && loc_devices[loc_x].IsInit() > 5       ;not update device which are in minigame
                     Procces_UpdateModifiers_Seconds(loc_devices[loc_x], afGameHoursPassed, afRealSecondsPassed)
                 endif
@@ -329,7 +329,7 @@ Function UpdateModifiers_Hour()
         if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
             UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
             int loc_x = 0
-            while loc_devices[loc_x]
+            while loc_x < loc_devices.Length && loc_devices[loc_x]
                 if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked
                     Procces_UpdateModifiers_Hour(loc_devices[loc_x])
                 endif
@@ -345,7 +345,7 @@ Function UpdateModifiers_Orgasm(UD_CustomDevice_NPCSlot akSlot)
     if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
         UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
         int loc_x = 0
-        while loc_devices[loc_x]
+        while loc_x < loc_devices.Length && loc_devices[loc_x]
             if !loc_devices[loc_x].IsUnlocked
                 Procces_UpdateModifiers_Orgasm(loc_devices[loc_x])
             endif
@@ -359,7 +359,7 @@ Function UpdateModifiers_StatEvent(string arStatName, int aiStatValue)
     if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
         UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
         int loc_x = 0
-        while loc_devices[loc_x]
+        while loc_x < loc_devices.Length && loc_devices[loc_x]
             if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked ;not update device which are in minigame
                 Procces_UpdateModifiers_StatEvent(loc_devices[loc_x], arStatName, aiStatValue)
             endif
@@ -375,7 +375,7 @@ Function UpdateModifiers_Sleep(Float afDuration, Bool abInterrupted)
         if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
             UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
             int loc_x = 0
-            while loc_devices[loc_x]
+            while loc_x < loc_devices.Length && loc_devices[loc_x]
                 if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked ;not update device which are in minigame
                     Procces_UpdateModifiers_Sleep(loc_devices[loc_x], afDuration, abInterrupted)
                 endif
@@ -391,7 +391,7 @@ Function UpdateModifiers_ActorAction(UD_CustomDevice_NPCSlot akSlot, Int aiActor
     if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
         UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
         int loc_x = 0
-        while loc_devices[loc_x]
+        while loc_x < loc_devices.Length && loc_devices[loc_x]
             if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked ;not update device which are in minigame
                 Procces_UpdateModifiers_ActorAction(loc_devices[loc_x], aiActorAction, aiEquipSlot, akSource)
             endif
@@ -413,7 +413,7 @@ Function UpdateModifiers_KillMonitor(ObjectReference akVictim, ObjectReference a
             if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning() && (loc_slot.IsPlayer() || (loc_slot.isInPlayerCell() && UDMain.ActorIsFollower(loc_slot.GetActor())))
                 UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
                 int loc_x = 0
-                while loc_devices[loc_x]
+                while loc_x < loc_devices.Length && loc_devices[loc_x]
                     if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked ;not update device which are in minigame
                         Procces_UpdateModifiers_KillMonitor(loc_devices[loc_x], akVictim, aiCrimeStatus)
                     endif
@@ -430,7 +430,7 @@ Function UpdateModifiers_KillMonitor(ObjectReference akVictim, ObjectReference a
         if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
             UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
             int loc_x = 0
-            while loc_devices[loc_x]
+            while loc_x < loc_devices.Length && loc_devices[loc_x]
                 if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked ;not update device which are in minigame
                     Procces_UpdateModifiers_KillMonitor(loc_devices[loc_x], akVictim, aiCrimeStatus)
                 endif
@@ -445,7 +445,7 @@ Function UpdateModifiers_SkillMonitor(String asSkill, Int aiValue)
     if loc_slot.isUsed() && !loc_slot.isDead() && loc_slot.isScriptRunning()
         UD_CustomDevice_RenderScript[] loc_devices = loc_slot.UD_equipedCustomDevices
         int loc_x = 0
-        while loc_devices[loc_x]
+        while loc_x < loc_devices.Length && loc_devices[loc_x]
             if !loc_devices[loc_x].isMinigameOn() && !loc_devices[loc_x].IsUnlocked ;not update device which are in minigame
                 Procces_UpdateModifiers_SkillIncreased(loc_devices[loc_x], asSkill, aiValue)
             endif
